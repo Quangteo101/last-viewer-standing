@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090e1b">
+<title>LAST VIEWER STANDING — LIVE Survival</title>
+<style>
+:root{--bg:#090e1b;--panel:rgba(13,21,39,.88);--line:rgba(151,184,255,.18);--cyan:#5ce1e6;--gold:#ffd166;--red:#ff5d73;--muted:#9aabc9}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#f4f7ff;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#game{position:fixed;inset:0;z-index:0}canvas{display:block}
+#hud{position:fixed;inset:0;z-index:2;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.brand,.stat,.panel,.bottom{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 30px #0005}
+.brand{padding:9px 12px;border-radius:14px}.brand b{display:block;font-size:14px;letter-spacing:.08em}.brand small{color:var(--muted);font-size:10px}
+.stats{display:flex;gap:6px}.stat{padding:8px 10px;border-radius:12px;text-align:center;min-width:66px}.stat strong{display:block;font-size:17px}.stat small{font-size:9px;color:var(--muted);text-transform:uppercase}
+.middle{position:absolute;top:91px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.panel{border-radius:14px;padding:10px;pointer-events:auto}.leader{width:min(46%,190px)}.leader h3,.feed h3{margin:0 0 7px;font-size:11px;letter-spacing:.1em;color:var(--cyan)}
+#leaders{display:grid;gap:5px}.leader-row{display:flex;align-items:center;gap:6px;font-size:11px}.rank{color:var(--gold);width:15px}.avatar{width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:9px;color:#08101e;border:1px solid #fff8;flex:none}.pname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.hp{font-size:9px;color:#8fe7b4}
+.feed{width:min(43%,165px);max-height:190px;overflow:hidden}.feedline{font-size:10px;color:#d5def4;margin:4px 0;overflow-wrap:anywhere}.feedline em{font-style:normal;color:var(--gold)}
+.center-msg{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);text-align:center;text-shadow:0 3px 18px #000;pointer-events:none;width:90%}
+#phase{font-size:clamp(19px,5vw,30px);font-weight:950;letter-spacing:.08em;color:white}#hint{font-size:12px;color:#d5e3ff;margin-top:5px}
+.bottom{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);left:10px;right:10px;border-radius:18px;padding:10px;pointer-events:auto}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button{border:0;border-radius:11px;padding:11px 6px;background:#1d2c49;color:white;font-weight:750;font-size:11px;min-height:40px;cursor:pointer}
+button.primary{background:linear-gradient(135deg,#13b9c7,#4778ff);color:#04101e}button.danger{background:#53243a;color:#ffdce4}button.gold{background:#59451e;color:#ffe6a6}
+.inputrow{display:flex;gap:6px;margin-top:8px}.inputrow input{min-width:0;flex:1;background:#070d19;border:1px solid var(--line);border-radius:10px;padding:11px;color:white;font-size:13px;outline:none}.inputrow button{min-width:74px}
+.note{font-size:9px;color:var(--muted);text-align:center;margin-top:7px;line-height:1.35}
+#toast{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);background:#07101feF;border:1px solid #ffffff30;border-radius:13px;padding:12px 17px;font-weight:800;font-size:13px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#toast.show{opacity:1}
+#connection{position:absolute;right:12px;top:68px;font-size:9px;color:#ffcf75;background:#251d12;border:1px solid #6c5127;border-radius:20px;padding:5px 8px}
+@media(min-width:700px){.bottom{max-width:560px;left:50%;right:auto;width:calc(100% - 24px);transform:translateX(-50%)}.leader{width:220px}.feed{width:190px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+  <div class="top">
+    <div class="brand"><b>LAST VIEWER STANDING</b><small>LIVE SURVIVAL ARENA · BẢN DEMO</small></div>
+    <div class="stats">
+      <div class="stat"><strong id="alive">0</strong><small>Còn sống</small></div>
+      <div class="stat"><strong id="timer">00:00</strong><small>Thời gian</small></div>
+      <div class="stat"><strong id="zone">100%</strong><small>Vòng an toàn</small></div>
+    </div>
+  </div>
+  <div id="connection">● DEMO · Chưa kết nối TikTok</div>
+  <div class="middle">
+    <section class="panel leader"><h3>🏆 TOP SỐNG SÓT</h3><div id="leaders"></div></section>
+    <section class="panel feed"><h3>💬 LIVE ACTIVITY</h3><div id="feed"><div class="feedline">Chào mừng! Gõ <em>JOIN</em> để vào game.</div></div></section>
+  </div>
+  <div class="center-msg"><div id="phase">SẴN SÀNG CHIẾN ĐẤU?</div><div id="hint">Nhấn BẮT ĐẦU để mở trận sinh tồn</div></div>
+  <div id="toast"></div>
+  <div class="bottom">
+    <div class="actions">
+      <button class="primary" id="start">▶ BẮT ĐẦU</button>
+      <button id="pause">Ⅱ TẠM DỪNG</button>
+      <button class="gold" id="gift">🎁 QUÀ DEMO</button>
+      <button class="danger" id="reset">↻ CHƠI LẠI</button>
+    </div>
+    <div class="inputrow">
+      <input id="comment" autocomplete="off" placeholder="Thử bình luận: JOIN hoặc HELP">
+      <button class="primary" id="send">GỬI</button>
+    </div>
+    <div class="note">Lệnh demo: JOIN · HELP · STATUS · HEAL · TOP. Quà demo chỉ tạo hiệu ứng, chưa phải quà TikTok thật.</div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const mount=document.getElementById('game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x091426); scene.fog=new THREE.Fog(0x091426,22,58);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);camera.position.set(0,17,24);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xa9d9ff,0x27321e,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.3);sun.position.set(-8,18,9);sun.castShadow=true;scene.add(sun);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(18,80),new THREE.MeshStandardMaterial({color:0x263f3b,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(36,36,0x5f8f89,0x365650);grid.position.y=-.1;scene.add(grid);
+const arena=new THREE.Mesh(new THREE.TorusGeometry(17.8,.12,8,100),new THREE.MeshBasicMaterial({color:0x53dce5}));arena.rotation.x=Math.PI/2;arena.position.y=.08;scene.add(arena);
+const zone=new THREE.Mesh(new THREE.TorusGeometry(17,.09,8,100),new THREE.MeshBasicMaterial({color:0xffcb69}));zone.rotation.x=Math.PI/2;zone.position.y=.12;scene.add(zone);
+const obstacles=[];
+for(let i=0;i<12;i++){let a=i/12*Math.PI*2,r=8+(i%3)*2;let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.65+(i%2)*.25),new THREE.MeshStandardMaterial({color:i%2?0x536a86:0x87684a,roughness:.9}));m.position.set(Math.cos(a)*r,.55,Math.sin(a)*r);m.castShadow=true;scene.add(m);obstacles.push(m)}
+const colors=[0x63d9e8,0xff7a90,0xffd166,0xa78bfa,0x8de1a1,0xffa45c,0x7aa7ff,0xf28bd2];
+let players=[],running=false,paused=false,elapsed=0,last=performance.now(),zoneRadius=17,roundOver=false,manualId=1;
+const $=id=>document.getElementById(id);
+function randName(){const a=['Meo','Bao','Miu','Ken','Luna','Tom','Bin','Na','Sam','Mochi','Khanh','An'];return a[Math.floor(Math.random()*a.length)]+Math.floor(10+Math.random()*89)}
+function makeAvatar(color,initials){let c=document.createElement('canvas');c.width=128;c.height=128;let x=c.getContext('2d');x.fillStyle='#'+color.toString(16).padStart(6,'0');x.beginPath();x.arc(64,64,62,0,Math.PI*2);x.fill();x.fillStyle='#08101e';x.font='bold 48px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(initials.slice(0,2).toUpperCase(),64,67);let t=new THREE.CanvasTexture(c);return t}
+function addPlayer(name,avatarUrl=null){if(players.some(p=>p.name.toLowerCase()===name.toLowerCase())){toast(name+' đã ở trong trận');return}
+ let color=colors[Math.floor(Math.random()*colors.length)],angle=Math.random()*Math.PI*2,r=3+Math.random()*12;
+ let group=new THREE.Group();let mat=new THREE.MeshStandardMaterial({color,roughness:.55});
+ let body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.55,4,8),mat);body.position.y=.78;body.castShadow=true;group.add(body);
+ let head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),new THREE.MeshStandardMaterial({color:0xffd6b5}));head.position.y=1.42;head.castShadow=true;group.add(head);
+ let ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.045,6,24),new THREE.MeshBasicMaterial({color:0xffffff}));ring.rotation.x=Math.PI/2;ring.position.y=.08;group.add(ring);
+ group.position.set(Math.cos(angle)*r,0,Math.sin(angle)*r);scene.add(group);
+ let p={id:manualId++,name,group,hp:100,score:0,alive:true,color,avatar:makeAvatar(color,name),vx:(Math.random()-.5)*.7,vz:(Math.random()-.5)*.7};players.push(p);renderUI();log('➕ '+name+' đã tham gia');toast(name+' đã vào đấu trường!');
+}
+function eliminate(p,reason='bị loại'){if(!p.alive)return;p.alive=false;p.hp=0;p.group.visible=false;log('☠ '+p.name+' '+reason);renderUI();checkWinner()}
+function log(s){let el=document.createElement('div');el.className='feedline';el.textContent=s;$('feed').prepend(el);while($('feed').children.length>7)$('feed').lastChild.remove()}
+function toast(s){let t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1700)}
+function renderUI(){let alive=players.filter(p=>p.alive);$('alive').textContent=alive.length;$('leaders').innerHTML='';[...alive].sort((a,b)=>b.score-a.score||b.hp-a.hp).slice(0,10).forEach((p,i)=>{let row=document.createElement('div');row.className='leader-row';let av=document.createElement('div');av.className='avatar';av.style.background='#'+p.color.toString(16).padStart(6,'0');av.textContent=p.name.slice(0,2).toUpperCase();let rank=document.createElement('span');rank.className='rank';rank.textContent=(i+1)+'.';let n=document.createElement('span');n.className='pname';n.textContent=p.name;let hp=document.createElement('span');hp.className='hp';hp.textContent=p.hp+' HP';row.append(rank,av,n,hp);$('leaders').append(row)});if(!alive.length)$('leaders').innerHTML='<small>Chưa có người chơi</small>'}
+function start(){if(!players.length){['Miu88','Bao21','Luna07','Ken99','Mochi5','An123','Tom66','Sam08'].forEach(addPlayer)}running=true;paused=false;roundOver=false;elapsed=0;zoneRadius=17;$('phase').textContent='SURVIVE!';$('hint').textContent='Vòng an toàn đang thu hẹp — hãy sống sót';toast('TRẬN ĐẤU BẮT ĐẦU!')}
+function reset(){players.forEach(p=>scene.remove(p.group));players=[];running=false;paused=false;roundOver=false;elapsed=0;zoneRadius=17;zone.geometry.dispose();zone.geometry=new THREE.TorusGeometry(zoneRadius,.09,8,100);$('phase').textContent='SẴN SÀNG CHIẾN ĐẤU?';$('hint').textContent='Nhấn BẮT ĐẦU để mở trận sinh tồn';$('timer').textContent='00:00';$('zone').textContent='100%';$('feed').innerHTML='<div class="feedline">Trận mới! Gõ <em>JOIN</em> để vào game.</div>';renderUI();toast('Đã tạo trận mới')}
+function checkWinner(){let a=players.filter(p=>p.alive);if(running&&a.length===1){running=false;roundOver=true;$('phase').textContent='🏆 '+a[0].name.toUpperCase()+' CHIẾN THẮNG!';$('hint').textContent='Người sống sót cuối cùng';toast('CHÚC MỪNG '+a[0].name+'!')}else if(running&&a.length===0){running=false;$('phase').textContent='KHÔNG CÓ NGƯỜI THẮNG';$('hint').textContent='Hãy mở trận mới'}}
+function command(name,cmd){let c=cmd.trim().toUpperCase();if(c==='JOIN'){addPlayer(name);return}if(c==='HELP'){log(name+': JOIN để vào · STATUS xem trận');toast('JOIN để tham gia');return}if(c==='STATUS'){let n=players.filter(p=>p.alive).length;log(name+': còn '+n+' người');return}if(c==='TOP'){log('TOP: '+players.filter(p=>p.alive).sort((a,b)=>b.score-a.score).slice(0,3).map(p=>p.name).join(', '));return}let p=players.find(p=>p.name.toLowerCase()===name.toLowerCase()&&p.alive);if(c==='HEAL'&&p){p.hp=Math.min(100,p.hp+20);renderUI();toast(name+' hồi 20 HP');return}log(name+': lệnh chưa nhận diện')}
+function gift(){let alive=players.filter(p=>p.alive);if(!alive.length){toast('Chưa có người chơi');return}let p=alive[Math.floor(Math.random()*alive.length)];p.score+=10;p.hp=Math.min(100,p.hp+15);scene.add(new THREE.PointLight(0xffd166,3,7)).position.copy(p.group.position).y+=2;log('🎁 Quà demo gửi tới '+p.name+' · +10 điểm');toast('✨ QUÀ DEMO: '+p.name+' +10 điểm');renderUI()}
+$('start').onclick=start;$('reset').onclick=reset;$('gift').onclick=gift;$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ TIẾP TỤC':'Ⅱ TẠM DỪNG';toast(paused?'Đã tạm dừng':'Tiếp tục trận đấu')};
+function send(){let v=$('comment').value.trim();if(!v)return;let parts=v.split(/\s+/),cmd=parts[0],name=parts.slice(1).join(' ')||'Guest'+Math.floor(Math.random()*900);command(name,cmd);$('comment').value=''}
+$('send').onclick=send;$('comment').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+// Live bridge: connects this game page to the Node.js backend on the same host.
+let liveSocket=null, liveRetry=null;
+function connectLiveBridge(){
+  if(location.protocol==='file:'){ $('connection').textContent='● DEMO · Mở qua website HTTPS để kết nối LIVE'; return; }
+  const scheme=location.protocol==='https:'?'wss:':'ws:';
+  try{
+    liveSocket=new WebSocket(scheme+'//'+location.host+'/ws');
+    liveSocket.onopen=()=>{ $('connection').textContent='● SERVER ĐÃ KẾT NỐI'; $('connection').style.color='#8fe7b4'; };
+    liveSocket.onclose=()=>{ $('connection').textContent='● MẤT KẾT NỐI SERVER'; $('connection').style.color='#ffcf75'; clearTimeout(liveRetry);liveRetry=setTimeout(connectLiveBridge,4000); };
+    liveSocket.onerror=()=>{ $('connection').textContent='● SERVER CHƯA SẴN SÀNG'; };
+    liveSocket.onmessage=(message)=>{
+      let data;try{data=JSON.parse(message.data)}catch{return}
+      if(data.type==='connected'){log('🔗 Đã nối máy chủ LIVE');return}
+      if(data.type==='comment'){
+        const username=String(data.username||'Viewer').replace(/^@/,'').slice(0,24);
+        const text=String(data.text||'').trim();
+        const cmd=text.toUpperCase().split(/\s+/)[0];
+        if(cmd==='JOIN') command(username,'JOIN');
+        else if(['HELP','STATUS','TOP'].includes(cmd)) command(username,cmd);
+      }
+      if(data.type==='gift'){
+        const username=String(data.username||'Viewer').replace(/^@/,'').slice(0,24);
+        const giftName=String(data.giftName||'Gift');
+        const giftValue=Number(data.diamondCount||1);
+        const alive=players.filter(p=>p.alive);
+        if(alive.length){
+          const target=alive.find(p=>p.name.toLowerCase()===username.toLowerCase())||alive[Math.floor(Math.random()*alive.length)];
+          target.score+=Math.max(1,giftValue);
+          target.hp=Math.min(100,target.hp+Math.min(25,Math.ceil(giftValue/2)));
+          const light=new THREE.PointLight(0xffd166,4,9);light.position.copy(target.group.position);light.position.y+=2;scene.add(light);
+          setTimeout(()=>scene.remove(light),1200);
+          log('🎁 '+username+' gửi '+giftName+' → '+target.name);
+          toast('🎁 '+giftName+' · +'+Math.max(1,giftValue)+' điểm');
+          renderUI();
+        } else log('🎁 '+username+' gửi '+giftName+' (chưa có người chơi)');
+      }
+      if(data.type==='status') $('connection').textContent='● '+data.message;
+    };
+  }catch(e){$('connection').textContent='● KHÔNG THỂ KẾT NỐI SERVER'}
+}
+connectLiveBridge();
+
+let touchX=null;renderer.domElement.addEventListener('touchstart',e=>{touchX=e.touches[0].clientX},{passive:true});renderer.domElement.addEventListener('touchmove',e=>{if(touchX!==null){camera.position.x+=(touchX-e.touches[0].clientX)*.018;touchX=e.touches[0].clientX}},{passive:true});
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;
+ if(running&&!paused){elapsed+=dt;$('timer').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');
+  zoneRadius=Math.max(3,17-Math.max(0,elapsed-8)*.11);zone.scale.setScalar(zoneRadius/17);$('zone').textContent=Math.round(zoneRadius/17*100)+'%';
+  players.filter(p=>p.alive).forEach(p=>{p.group.position.x+=p.vx*dt;p.group.position.z+=p.vz*dt;p.group.rotation.y+=dt*.5;if(Math.abs(p.group.position.x)>15)p.vx*=-1;if(Math.abs(p.group.position.z)>15)p.vz*=-1;
+   let d=Math.hypot(p.group.position.x,p.group.position.z);if(d>zoneRadius){p.hp-=dt*8;if(Math.random()<dt*.6)log('⚠ '+p.name+' ngoài vòng an toàn')}else{p.score+=dt*.15}
+   if(p.hp<=0)eliminate(p,'bị vòng bo loại');
+  });if(Math.floor(elapsed)%5===0&&Math.floor(elapsed)>0&&Math.floor(elapsed)!==animate.lastHazard){animate.lastHazard=Math.floor(elapsed);let alive=players.filter(p=>p.alive);if(alive.length>2){let target=alive[Math.floor(Math.random()*alive.length)];target.hp-=12;log('⚡ Chướng ngại vật đánh trúng '+target.name);if(target.hp<=0)eliminate(target)}}
+  if(Math.floor(elapsed)%2===0)renderUI();
+ }
+ obstacles.forEach((o,i)=>{o.rotation.y+=dt*(.15+i*.01);o.position.y=.55+Math.sin(now*.001+i)*.08});
+ camera.lookAt(0,0,0);renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);renderUI();
+</script>
+</body>
+</html>
