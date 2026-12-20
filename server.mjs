@@ -14,11 +14,13 @@ const CLIENT_KEY = process.env.CLIENT_KEY || '';
 
 const ROOT_DIR = dirname(fileURLToPath(import.meta.url));
 
+app.use(express.static(ROOT_DIR));
+
 app.get('/', (_req, res) => {
   res.sendFile(join(ROOT_DIR, 'index.html'));
 });
 
-app.use(express.static(join(ROOT_DIR, 'public')));
+app.use('/public', express.static(join(ROOT_DIR, 'public')));
 
 app.get('/health', (_req, res) => {
   res.json({
