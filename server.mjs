@@ -12,8 +12,20 @@ const PORT = process.env.PORT || 3000;
 const TIKTOK_USERNAME = (process.env.TIKTOK_USERNAME || '').replace(/^@/, '').trim();
 const CLIENT_KEY = process.env.CLIENT_KEY || '';
 
-app.use(express.static('public'));
-app.get('/health', (_req,res)=>res.json({ok:true, tiktokConfigured:Boolean(TIKTOK_USERNAME)}));
+const ROOT_DIR = dirname(fileURLToPath(import.meta.url));
+
+app.get('/', (_req, res) => {
+  res.sendFile(join(ROOT_DIR, 'index.html'));
+});
+
+app.use(express.static(join(ROOT_DIR, 'public')));
+
+app.get('/health', (_req, res) => {
+  res.json({
+    ok: true,
+    tiktokConfigured: Boolean(TIKTOK_USERNAME)
+  });
+});
 
 function broadcast(payload){
   const data=JSON.stringify(payload);
